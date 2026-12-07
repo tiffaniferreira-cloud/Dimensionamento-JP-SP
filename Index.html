@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquete 3D · Escritórios RPE</title>
+<meta name="claude:search" content="Maquete 3D interativa dos escritórios de São Paulo e João Pessoa no plano para 200 pessoas em híbrido 3x por semana. Gire, aproxime e alterne entre os escritórios; a legenda destaca estações, salas de reunião, cabines, arena, copa, banheiros e áreas de apoio. Visual de maquete arquitetônica em corte, nas cores azul-marinho e laranja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: maquete de apresentação de arquitetura, clara e objetiva, para gestor bater o olho
+   IDEA: a maquete física em corte sobre a mesa de reunião, paredes baixas para ver dentro
+   PICTURE: o modelo 3D ocupa a tela; legenda com contagens ao lado acende cada ambiente
+   COLOUR and TYPE: azul-marinho RPE #14215B dominante, laranja #FF6B35 como acento; Montserrat
+   LAYOUT: barra do topo com título e seletores; modelo à esquerda, legenda à direita; empilha no celular */
+:root{color-scheme:light dark;--bg:light-dark(#F4F5F9,#0E1430);--panel:light-dark(#FFFFFF,#172152);--ink:light-dark(#14215B,#EEF0F8);--muted:light-dark(#4A5568,#B9C0DB);--line:light-dark(#DDE1EE,#2A3670);--navy:#14215B;--acc:#FF6B35;--acc-ink:light-dark(#C2410C,#FF8A5C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Montserrat',Arial,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:16px max(3vw,16px);background:var(--navy);color:#F4F5F9}
+.top h1{font-size:22px;line-height:1.15;margin:0;font-weight:800;text-wrap:balance}
+.top p{margin:2px 0 0;font-size:13px;color:#C9CFE6}
+.seg{display:flex;background:#0B1440;border-radius:999px;padding:4px;gap:4px;margin-left:auto}
+.seg button{border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:transparent;color:#C9CFE6;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--acc);color:#14215B}
+.seg button:focus-visible,.vw button:focus-visible,.lg button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header class="top">
+<div><h1>Escritórios RPE · maquete do plano para 200 pessoas</h1><p>Híbrido 3x por semana · SP 76 pessoas · JP 124 pessoas</p></div>
+<div class="seg" role="group" aria-label="Escritório"><button id="bSP" aria-pressed="true">São Paulo</button><button id="bJP" aria-pressed="false">João Pessoa</button></div>
+</header>
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:max(560px,calc(100vh - 78px))}
+.stage{position:relative;min-height:520px;background:radial-gradient(120% 90% at 50% 20%,light-dark(#FFFFFF,#1B2660),var(--bg))}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font-size:12px;font-weight:700;color:#14215B;background:rgba(255,255,255,.92);border:1px solid #DDE1EE;border-radius:6px;padding:3px 7px;box-shadow:0 2px 6px rgba(20,33,91,.12);transition:opacity .2s}
+.lbl small{display:block;font-weight:500;color:#4A5568;font-size:11px}
+.lbl.dim{opacity:.18}
+.vw{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
+.vw button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(20,33,91,.12)}
+.vw button[aria-pressed=true]{border-color:var(--acc);color:var(--acc-ink)}
+.hint{position:absolute;right:16px;top:14px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600}
+</style>
+<div class="main">
+<section class="stage" id="stage" aria-label="Maquete 3D do escritório">
+<div class="load" id="load">Carregando a maquete…</div>
+<div id="labels"></div>
+<div class="hint">Arraste para girar · role para aproximar</div>
+<div class="vw" role="group" aria-label="Vista"><button id="v3d" aria-pressed="true">Vista 3D</button><button id="vtop" aria-pressed="false">Planta de cima</button><button id="vrot" aria-pressed="false">Girar sozinho</button></div>
+</section>
+<style>
+.side{background:var(--panel);border-left:1px solid var(--line);padding:22px 22px 28px;overflow:auto}
+.side h2{font-size:18px;margin:0 0 4px;font-weight:800}
+.side .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.kp div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kp b{display:block;font-size:22px;line-height:1.1;font-weight:800}
+.kp span{font-size:11px;color:var(--muted)}
+.lg{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lg button{width:100%;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid transparent;border-radius:10px;padding:8px 10px;min-height:44px;background:transparent;color:var(--ink)}
+.lg button:hover{border-color:var(--line)}
+.lg button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#FFF4EE,#24306A)}
+.lg i{width:14px;height:14px;border-radius:4px}
+.lg em{font-style:normal;font-size:12px;color:var(--muted);display:block}
+.lg strong{font-size:15px;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.5}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.stage{min-height:62vh}.side{border-left:0;border-top:1px solid var(--line)}.seg{margin-left:0}}
+</style>
+<aside class="side">
+<h2 id="tt">São Paulo</h2>
+<p class="sub" id="ts"></p>
+<div class="kp" id="kp"></div>
+<ul class="lg" id="lg"></ul>
+<p class="note">Toque num item para destacá-lo na maquete; toque de novo para ver tudo.<br>Maquete ilustrativa: quantidades do plano de necessidade, disposição inspirada nas plantas atuais, sem escala exata nem metragem. Validar com arquiteto e prédio.</p>
+</aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const CAT={
+ est:{n:'Estações de trabalho',c:'#C9A57A'},
+ dir:{n:'Sala de diretoria (16)',c:'#FF6B35'},
+ reu:{n:'Salas de reunião',c:'#3F7CC4'},
+ cab:{n:'Cabines de reunião rápida',c:'#1F7A8C'},
+ stu:{n:'Estúdio (reunião + gravação)',c:'#7B5EA7'},
+ are:{n:'Arena aberta',c:'#F2A541'},
+ cop:{n:'Copa',c:'#C2410C'},
+ ban:{n:'Banheiros',c:'#8C97AE'},
+ apo:{n:'Apoio: TI, DML, estoque, depósito',c:'#5B6785'},
+ noc:{n:'NOC e Sala People',c:'#0B132B'}
+};
+const DATA={
+ SP:{nome:'São Paulo',sub:'76 pessoas · até 49 no escritório no dia mais cheio',W:38,D:26,
+  kp:[['56','estações'],['5','salas + estúdio'],['7','cabines']],
+  cnt:{est:'56 · 4 mesas de 14',dir:'1',reu:'4 · 2 de 4 · 2 de 6–8',cab:'7',stu:'1',are:'50 pessoas · 30 fixos',cop:'18 lugares',ban:'fem. 3 · masc. 2 + 3 mict. · PcD 2',apo:'TI e DML ampliados · estoque e depósito novos'}},
+ JP:{nome:'João Pessoa',sub:'124 pessoas · até 82 no escritório no dia mais cheio',W:46,D:32,
+  kp:[['96','estações'],['9','salas'],['11','cabines']],
+  cnt:{est:'96 · 12 ilhas de 8',dir:'1',reu:'8 · 4 de 4 · 4 de 6–8',cab:'11',are:'85 pessoas · 51 fixos',cop:'28 lugares',ban:'fem. 3 · masc. 3 · PcD 2',apo:'TI · DML · estoque · depósito a validar',noc:'NOC 3 fixos · People 8 rotativas'}}
+};
+const stage=document.getElementById('stage'),labelsEl=document.getElementById('labels'),loadEl=document.getElementById('load');
+let cur='SP',hl=null,group=null,labels=[],auto=false;
+if(!window.THREE){loadEl.textContent='Não foi possível carregar o 3D neste navegador.';}
+else{
+const T=THREE;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);loadEl.remove();
+const scene=new T.Scene();
+const cam=new T.PerspectiveCamera(40,1,0.1,500);
+const ctl=new T.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.15;ctl.minDistance=8;ctl.maxDistance=120;
+scene.add(new T.HemisphereLight(0xffffff,0xc9cfe6,0.75));
+const sun=new T.DirectionalLight(0xffffff,0.75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:150});scene.add(sun,sun.target);
+const mats={};
+const M=(c,o)=>{const k=c+(o||'');return mats[k]||(mats[k]=new T.MeshStandardMaterial({color:c,roughness:.85,metalness:0,transparent:true,opacity:1}))};
+const WOOD='#D9B98E',CHAIR='#1E2A63',WALL='#F7F8FB',FLOOR='#E7EAF2',GREEN='#5E8C4A';
+function box(g,x,y,z,w,h,d,c,cat,sh=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c).clone());m.position.set(x+w/2,y+h/2,z+d/2);m.castShadow=sh;m.receiveShadow=true;m.userData.cat=cat;g.add(m);return m}
+function cyl(g,x,y,z,r,h,c,cat){const m=new T.Mesh(new T.CylinderGeometry(r,r,h,20),M(c).clone());m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;m.userData.cat=cat;g.add(m);return m}
+function chair(g,x,z,cat,rot){box(g,x-.23,0,z-.23,.46,.45,.46,CHAIR,cat);const b=rot==='n'?[x-.23,z-.27,.46,.08]:rot==='s'?[x-.23,z+.19,.46,.08]:rot==='w'?[x-.27,z-.23,.08,.46]:[x+.19,z-.23,.08,.46];box(g,b[0],.45,b[1],b[2],.45,b[3],CHAIR,cat)}
+function plant(g,x,z){cyl(g,x,0,z,.22,.4,'#8A6A4A',null);const s=new T.Mesh(new T.SphereGeometry(.45,12,10),M(GREEN).clone());s.position.set(x,.85,z);s.castShadow=true;g.add(s)}
+function label(x,z,t,s,cat,y=2.6){const d=document.createElement('div');d.className='lbl';d.innerHTML=t+(s?'<small>'+s+'</small>':'');labelsEl.appendChild(d);labels.push({el:d,p:new T.Vector3(x,y,z),cat})}
+function room(g,x,z,w,d,cat,opt={}){const h=opt.h||1.3,t=.12;box(g,x,0,z,w,.04,d,CAT[cat].c,cat,false).material.opacity=.35;
+ const wc=WALL;box(g,x,0,z,w,h,t,wc,cat);box(g,x,0,z+d-t,w,h,t,wc,cat);box(g,x,0,z,t,h,d,wc,cat);box(g,x+w-t,0,z,t,h,d,wc,cat);
+ if(opt.door){const dr=box(g,opt.door[0],0,opt.door[1],opt.door[2],h+.01,opt.door[3],FLOOR,cat,false)}}
+function meet(g,x,z,w,d,n,cat,lab,sub){room(g,x,z,w,d,cat);const per=Math.ceil(n/2),tl=Math.max(1.4,per*.75),tx=x+w/2-tl/2,tz=z+d/2-.55;
+ box(g,tx,0,tz,tl,.75,1.1,WOOD,cat);for(let i=0;i<per;i++){const cx=tx+.38+i*(tl-.76)/Math.max(1,per-1||1);chair(g,per===1?x+w/2:cx,tz-.45,cat,'n');if(i<n-per)chair(g,per===1?x+w/2:cx,tz+1.55,cat,'s')}
+ label(x+w/2,z+d/2,lab,sub,cat)}
+function island(g,x,z,len,per,cat){box(g,x,0,z,len,.75,1.6,WOOD,cat);for(let i=0;i<per;i++){const cx=x+len/(per*2)+i*len/per;chair(g,cx,z-.45,cat,'n');chair(g,cx,z+2.05,cat,'s');box(g,cx-.25,.75,z+.15,.5,.32,.04,'#2B2F3A',cat);box(g,cx-.25,.75,z+1.41,.5,.32,.04,'#2B2F3A',cat)}}
+function cabins(g,x,z,n,dir,size,cat){for(let i=0;i<n;i++){const cx=dir==='x'?x+i*size:x,cz=dir==='z'?z+i*size:z;const s=size-.08;
+ box(g,cx,0,cz,s,2.1,.06,CAT.cab.c,cat);box(g,cx,0,cz,.06,2.1,s,CAT.cab.c,cat);box(g,cx+s-.06,0,cz,.06,2.1,s,CAT.cab.c,cat);
+ box(g,cx+.15,0,cz+.15,s-.3,.75,.45,WOOD,cat);chair(g,cx+s/2,cz+.85,cat,'s')}}
+function arena(g,x,z,w,d,axis,cat,lab,sub){box(g,x,0,z,w,.03,d,CAT.are.c,cat,false).material.opacity=.25;
+ for(let k=0;k<3;k++){const h=.42*(k+1);if(axis==='top')box(g,x+.6,0,z+.3+k*0,w-1.2,h,2.4-k*.8,k%2?'#F7C78A':CAT.are.c,cat);else box(g,x+w-.3-(2.4-k*.8),0,z+.6,2.4-k*.8,h,d-1.2,k%2?'#F7C78A':CAT.are.c,cat)}
+ const pf=axis==='top'?[[x+w*.3,z+d*.6],[x+w*.45,z+d*.7],[x+w*.6,z+d*.6],[x+w*.75,z+d*.7]]:[[x+w*.35,z+d*.3],[x+w*.3,z+d*.5],[x+w*.35,z+d*.7],[x+w*.5,z+d*.45]];
+ pf.forEach(p=>cyl(g,p[0],0,p[1],.35,.42,'#B9C0DB',cat));
+ if(axis==='top')box(g,x+w-.25,0,z+d*.35,.12,2.2,d*.5,'#2B2F3A',cat);else box(g,x+.3,0,z+d*.3,.12,2.2,d*.4,'#2B2F3A',cat);
+ label(x+w/2,z+d/2,lab,sub,cat,3)}
+function copa(g,x,z,w,d,tables,stools,cat,lab,sub){room(g,x,z,w,d,cat);box(g,x+.15,0,z+.15,w-.3,1.0,.65,WOOD,cat);
+ for(let i=0;i<stools;i++)cyl(g,x+.6+i*(w-1.2)/Math.max(1,stools-1),0,z+1.15,.2,.75,CHAIR,cat);
+ const cols=Math.min(tables,3),rows=Math.ceil(tables/cols);let t=0;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols&&t<tables;c++,t++){const cx=x+w*(c+.5)/cols,cz=z+2.4+(d-2.8)*(r+.5)/rows;cyl(g,cx,0,cz,.45,.74,WOOD,cat);chair(g,cx-.75,cz,cat,'w');chair(g,cx+.75,cz,cat,'e');chair(g,cx,cz-.75,cat,'n');chair(g,cx,cz+.75,cat,'s')}
+ label(x+w/2,z+d/2,lab,sub,cat)}
+function bath(g,x,z,w,d,stalls,urin,lab,sub){room(g,x,z,w,d,'ban',{h:2});const sw=(w-.3)/Math.max(stalls,1);
+ for(let i=0;i<stalls;i++){box(g,x+.15+i*sw,0,z+.15,.05,1.9,1.4,'#B9C0DB','ban');box(g,x+.15+i*sw+sw/2-.2,0,z+.35,.4,.45,.6,'#FFFFFF','ban')}
+ for(let i=0;i<urin;i++)box(g,x+.4+i*.7,.5,z+d-.35,.4,.6,.2,'#FFFFFF','ban');
+ box(g,x+.2,0,z+d-1.0-(urin?.6:0),w-.4,.85,.5,'#D7DCE8','ban');label(x+w/2,z+d/2,lab,sub,'ban')}
+function sup(g,x,z,w,d,lab,sub,cat='apo',fill){room(g,x,z,w,d,cat,{h:2});if(fill==='rack'){box(g,x+.3,0,z+.3,.8,2,.9,'#2B2F3A',cat);for(let i=0;i<Math.floor((w-1.6)/1);i++)box(g,x+1.4+i,0,z+.2,.9,1.9,.5,'#C9CFE6',cat)}
+ else if(fill==='shelf'){for(let i=0;i<Math.floor((w-.4)/1.1);i++)box(g,x+.2+i*1.1,0,z+.2,.95,1.8,.45,'#C9CFE6',cat)}
+ else if(fill==='dml'){box(g,x+.2,0,z+.2,.8,.9,.6,'#FFFFFF',cat);box(g,x+1.2,0,z+.2,Math.max(.6,w-1.5),1.8,.4,'#C9CFE6',cat);box(g,x+w/2,0,z+d-1,.6,.9,.8,'#3F7CC4',cat)}
+ label(x+w/2,z+d/2,lab,sub,cat)}
+
+function buildSP(g){const D=DATA.SP;
+ box(g,0,-.2,0,D.W,.2,D.D,FLOOR,null,false);
+ // estações: 4 mesas de 14
+ [3.2,7.6,12,16.4].forEach(z=>island(g,11.5,z,8.4,7,'est'));label(15.7,10.5,'56 estações','4 mesas de 14','est',2.2);
+ plant(g,10.4,2.6);plant(g,21.2,19);plant(g,10.4,19.2);
+ copa(g,0,0,10,8,3,6,'cop','Copa','18 lugares');
+ bath(g,0,8,4,4,3,0,'Fem.','3 cabines');bath(g,4,8,4,4,2,3,'Masc.','2 + 3 mict.');
+ sup(g,8,8,2,4,'PcD','2',  'ban');room(g,8,10,2,2,'ban',{h:2});
+ sup(g,0,12,5,4,'Sala de TI','ampliada','apo','rack');sup(g,5,12,5,2,'DML','ampliado','apo','dml');sup(g,5,14,5,2,'Estoque','novo','apo','shelf');
+ sup(g,0,16,6,4,'Depósito de eventos','novo','apo','shelf');plant(g,8,18);
+ arena(g,24,0,14,19.5,'side','are','Arena aberta','50 pessoas · 30 lugares fixos');
+ meet(g,0,20,8,6,16,'dir','Diretoria','16 lugares');
+ meet(g,8,20,4.5,6,6,'stu','Estúdio','reunião + gravação');
+ meet(g,12.5,20,4.5,6,8,'reu','Reunião','6–8');meet(g,17,20,4.5,6,8,'reu','Reunião','6–8');
+ meet(g,21.5,20,3.4,6,4,'reu','Reunião','4');meet(g,24.9,20,3.4,6,4,'reu','Reunião','4');
+ cabins(g,28.4,24.6,7,'x',1.37,'cab');label(33.2,25.3,'7 cabines',null,'cab',2.6)}
+function buildJP(g){const D=DATA.JP;
+ box(g,0,-.2,0,D.W,.2,D.D,FLOOR,null,false);
+ copa(g,0,0,12,9,5,8,'cop','Copa','28 lugares');
+ arena(g,13,0,33,9,'top','are','Arena aberta, junto às estações','85 pessoas · 51 lugares fixos');
+ [16.5,23.5,30.5,37.5].forEach(cx=>[11.2,15.7,20.2].forEach(z=>island(g,cx-2.4,z,4.8,4,'est')));label(27,18,'96 estações','12 ilhas de 8','est',2.2);
+ cabins(g,42.4,9.6,11,'z',1.3,'cab');label(43.8,17,'11 cabines',null,'cab',2.8);
+ bath(g,0,9,4,4,3,0,'Fem.','3 cabines');bath(g,4,9,4,4,3,0,'Masc.','3 cabines');
+ sup(g,8,9,2,4,'PcD','2','ban');room(g,8,11,2,2,'ban',{h:2});sup(g,10,9,2,4,'DML',null,'apo','dml');
+ room(g,0,13,6,4,'noc');box(g,.3,0,13.2,5.4,2,.12,'#2B2F3A','noc');[1.5,3,4.5].forEach(x=>{box(g,x-.6,0,13.9,1.2,.75,.7,WOOD,'noc');chair(g,x,15.1,'noc','s')});label(3,15,'NOC','3 posições fixas','noc');
+ meet(g,6,13,6,4,8,'noc','Sala People','8 rotativas');
+ sup(g,0,17,4,3,'TI',null,'apo','rack');sup(g,4,17,4,3,'Estoque',null,'apo','shelf');sup(g,8,17,4,3,'Depósito','a validar','apo','shelf');
+ label(6,22.3,'Acesso',null,null,1.2);plant(g,2,22);plant(g,11,23);
+ meet(g,0,24.5,8,7,16,'dir','Diretoria','16 lugares');
+ [8,13,18,23].forEach(x=>meet(g,x,24.5,5,7,8,'reu','Reunião','6–8'));
+ [28,31.5,35,38.5].forEach(x=>meet(g,x,24.5,3.5,7,4,'reu','Reunião','4'));
+ plant(g,43.5,27);plant(g,43.5,30)}
+
+function fit(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(r.height,1);cam.updateProjectionMatrix()}
+let view='3d';
+function setView(v){view=v;const D=DATA[cur],cx=D.W/2,cz=D.D/2,s=Math.max(D.W,D.D);ctl.target.set(cx,0,cz);
+ if(v==='top')cam.position.set(cx,s*1.6,cz+.01);else cam.position.set(cx-s*.28,s*.82,cz+s*1.08);ctl.update();
+ document.getElementById('v3d').setAttribute('aria-pressed',v==='3d');document.getElementById('vtop').setAttribute('aria-pressed',v==='top')}
+function build(k){cur=k;hl=null;if(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}labels.forEach(l=>l.el.remove());labels=[];
+ group=new T.Group();(k==='SP'?buildSP:buildJP)(group);scene.add(group);
+ const D=DATA[k];sun.position.set(D.W*.2,40,-10);sun.target.position.set(D.W/2,0,D.D/2);
+ document.getElementById('bSP').setAttribute('aria-pressed',k==='SP');document.getElementById('bJP').setAttribute('aria-pressed',k==='JP');
+ document.getElementById('tt').textContent=D.nome;document.getElementById('ts').textContent=D.sub;
+ document.getElementById('kp').innerHTML=D.kp.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+ document.getElementById('lg').innerHTML=Object.keys(D.cnt).map(c=>`<li><button data-c="${c}" aria-pressed="false"><i style="background:${CAT[c].c}"></i><span>${CAT[c].n}<em>${D.cnt[c]}</em></span><strong></strong></button></li>`).join('');
+ setView(view)}
+function highlight(c){hl=hl===c?null:c;group.traverse(o=>{if(o.isMesh&&o.userData.cat!==undefined&&o.userData.cat!==null){const base=o.material.userData.base??(o.material.userData.base=o.material.opacity);o.material.opacity=!hl||o.userData.cat===hl?base:Math.min(base,.12)}});
+ labels.forEach(l=>l.el.classList.toggle('dim',!!hl&&l.cat!==hl));document.querySelectorAll('#lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===hl))}
+document.getElementById('lg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)highlight(b.dataset.c)});
+document.getElementById('bSP').onclick=()=>build('SP');document.getElementById('bJP').onclick=()=>build('JP');
+document.getElementById('v3d').onclick=()=>setView('3d');document.getElementById('vtop').onclick=()=>setView('top');
+document.getElementById('vrot').onclick=e=>{auto=!auto;ctl.autoRotate=auto;ctl.autoRotateSpeed=.6;e.currentTarget.setAttribute('aria-pressed',auto)};
+const v=new T.Vector3();
+function tick(){ctl.update();renderer.render(scene,cam);const r=stage.clientWidth,h=stage.clientHeight;
+ for(const l of labels){v.copy(l.p).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?'':'none';if(vis)l.el.style.transform=`translate(${(v.x+1)/2*r}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
+ requestAnimationFrame(tick)}
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+build(location.hash==='#jp'?'JP':'SP');tick();
+}
+}
+</script>
+</body>
+</html>
