@@ -89,21 +89,22 @@ const CAT={
  est:{n:'Estações de trabalho',c:'#C9A57A'},
  dir:{n:'Sala de diretoria (16)',c:'#FF6B35'},
  reu:{n:'Salas de reunião',c:'#3F7CC4'},
- cab:{n:'Cabines de reunião rápida',c:'#1F7A8C'},
+ cab:{n:'Cabines de 1 pessoa',c:'#1F7A8C'},
+ du:{n:'Cabines para 2 pessoas',c:'#2BA6A0'},
  stu:{n:'Estúdio (reunião + gravação)',c:'#7B5EA7'},
  are:{n:'Arena aberta',c:'#F2A541'},
  cop:{n:'Copa',c:'#C2410C'},
  ban:{n:'Banheiros',c:'#8C97AE'},
- apo:{n:'Apoio: TI, DML, estoque, depósito',c:'#5B6785'},
+ apo:{n:'Apoio: TI, DML e estoque',c:'#5B6785'},
  noc:{n:'NOC e Sala People',c:'#0B132B'}
 };
 const DATA={
  SP:{nome:'São Paulo',sub:'76 pessoas · até 49 no escritório no dia mais cheio',W:38,D:26,
-  kp:[['56','estações'],['5','salas + estúdio'],['7','cabines']],
-  cnt:{est:'56 · 4 mesas de 14',dir:'1',reu:'4 · 2 de 4 · 2 de 6–8',cab:'7',stu:'1',are:'50 pessoas · 30 fixos',cop:'18 lugares',ban:'fem. 3 · masc. 2 + 3 mict. · PcD 2',apo:'TI e DML ampliados · estoque e depósito novos'}},
+  kp:[['56','estações'],['5','salas + estúdio'],['7 + 3','cabines 1 · 2 pessoas']],
+  cnt:{est:'56 · 4 mesas de 14',dir:'1',reu:'4 · 2 de 4 · 2 de 6–8',cab:'7',du:'3 · conversas 1:1, feedback, entrevista',stu:'1',are:'50 pessoas · 30 fixos',cop:'18 lugares',ban:'fem. 3 · masc. 2 + 3 mict. · PcD 2',apo:'TI e DML ampliados · estoque novo (suprimentos + eventos)'}},
  JP:{nome:'João Pessoa',sub:'124 pessoas · até 82 no escritório no dia mais cheio',W:46,D:32,
-  kp:[['96','estações'],['9','salas'],['11','cabines']],
-  cnt:{est:'96 · 12 ilhas de 8',dir:'1',reu:'8 · 4 de 4 · 4 de 6–8',cab:'11',are:'85 pessoas · 51 fixos',cop:'28 lugares',ban:'fem. 3 · masc. 3 · PcD 2',apo:'TI · DML · estoque · depósito a validar',noc:'NOC 3 fixos · People 8 rotativas'}}
+  kp:[['96','estações'],['9','salas'],['11 + 5','cabines 1 · 2 pessoas']],
+  cnt:{est:'96 · 12 ilhas de 8',dir:'1',reu:'8 · 4 de 4 · 4 de 6–8',cab:'11',du:'5 · conversas 1:1, feedback, entrevista',are:'85 pessoas · 51 fixos',cop:'28 lugares',ban:'fem. 3 · masc. 3 · PcD 2',apo:'TI · DML · estoque (suprimentos + eventos)',noc:'NOC 3 fixos · People 8 rotativas'}}
 };
 const stage=document.getElementById('stage'),labelsEl=document.getElementById('labels'),loadEl=document.getElementById('load');
 let cur='SP',hl=null,group=null,labels=[],auto=false;
@@ -137,6 +138,8 @@ function island(g,x,z,len,per,cat){box(g,x,0,z,len,.75,1.6,WOOD,cat);for(let i=0
 function cabins(g,x,z,n,dir,size,cat){for(let i=0;i<n;i++){const cx=dir==='x'?x+i*size:x,cz=dir==='z'?z+i*size:z;const s=size-.08;
  box(g,cx,0,cz,s,2.1,.06,CAT.cab.c,cat);box(g,cx,0,cz,.06,2.1,s,CAT.cab.c,cat);box(g,cx+s-.06,0,cz,.06,2.1,s,CAT.cab.c,cat);
  box(g,cx+.15,0,cz+.15,s-.3,.75,.45,WOOD,cat);chair(g,cx+s/2,cz+.85,cat,'s')}}
+function duo(g,x,z,w,d,lab){const c=CAT.du.c,cat='du',t=.06;box(g,x,0,z,w,.04,d,c,cat,false).material.opacity=.35;box(g,x,0,z,w,2.1,t,c,cat);box(g,x,0,z,t,2.1,d,c,cat);box(g,x+w-t,0,z,t,2.1,d,c,cat);box(g,x,0,z+d-t,w*.3,2.1,t,c,cat);box(g,x+w*.7,0,z+d-t,w*.3,2.1,t,c,cat);
+ cyl(g,x+w/2,0,z+d/2,.35,.74,WOOD,cat);chair(g,x+w/2-.75,z+d/2,cat,'w');chair(g,x+w/2+.75,z+d/2,cat,'e');if(lab)label(x+w/2,z+d/2,lab,null,cat,2.6)}
 function arena(g,x,z,w,d,axis,cat,lab,sub){box(g,x,0,z,w,.03,d,CAT.are.c,cat,false).material.opacity=.25;
  for(let k=0;k<3;k++){const h=.42*(k+1);if(axis==='top')box(g,x+.6,0,z+.3+k*0,w-1.2,h,2.4-k*.8,k%2?'#F7C78A':CAT.are.c,cat);else box(g,x+w-.3-(2.4-k*.8),0,z+.6,2.4-k*.8,h,d-1.2,k%2?'#F7C78A':CAT.are.c,cat)}
  const pf=axis==='top'?[[x+w*.3,z+d*.6],[x+w*.45,z+d*.7],[x+w*.6,z+d*.6],[x+w*.75,z+d*.7]]:[[x+w*.35,z+d*.3],[x+w*.3,z+d*.5],[x+w*.35,z+d*.7],[x+w*.5,z+d*.45]];
@@ -165,9 +168,10 @@ function buildSP(g){const D=DATA.SP;
  copa(g,0,0,10,8,3,6,'cop','Copa','18 lugares');
  bath(g,0,8,4,4,3,0,'Fem.','3 cabines');bath(g,4,8,4,4,2,3,'Masc.','2 + 3 mict.');
  sup(g,8,8,2,4,'PcD','2',  'ban');room(g,8,10,2,2,'ban',{h:2});
- sup(g,0,12,5,4,'Sala de TI','ampliada','apo','rack');sup(g,5,12,5,2,'DML','ampliado','apo','dml');sup(g,5,14,5,2,'Estoque','novo','apo','shelf');
- sup(g,0,16,6,4,'Depósito de eventos','novo','apo','shelf');plant(g,8,18);
- arena(g,24,0,14,19.5,'side','are','Arena aberta','50 pessoas · 30 lugares fixos');
+ sup(g,0,12,5,4,'Sala de TI','ampliada','apo','rack');sup(g,5,12,5,2,'DML','ampliado','apo','dml');
+ sup(g,0,16,6,4,'Estoque','suprimentos + eventos · novo','apo','shelf');plant(g,7.5,15);plant(g,8,18.5);
+ arena(g,24,0,14,16.8,'side','are','Arena aberta','50 pessoas · 30 lugares fixos');
+ [24.2,26.6,29].forEach((x,i)=>duo(g,x,17.1,2.3,2.6,i===1?'3 cabines para 2':null));
  meet(g,0,20,8,6,16,'dir','Diretoria','16 lugares');
  meet(g,8,20,4.5,6,6,'stu','Estúdio','reunião + gravação');
  meet(g,12.5,20,4.5,6,8,'reu','Reunião','6–8');meet(g,17,20,4.5,6,8,'reu','Reunião','6–8');
@@ -183,12 +187,13 @@ function buildJP(g){const D=DATA.JP;
  sup(g,8,9,2,4,'PcD','2','ban');room(g,8,11,2,2,'ban',{h:2});sup(g,10,9,2,4,'DML',null,'apo','dml');
  room(g,0,13,6,4,'noc');box(g,.3,0,13.2,5.4,2,.12,'#2B2F3A','noc');[1.5,3,4.5].forEach(x=>{box(g,x-.6,0,13.9,1.2,.75,.7,WOOD,'noc');chair(g,x,15.1,'noc','s')});label(3,15,'NOC','3 posições fixas','noc');
  meet(g,6,13,6,4,8,'noc','Sala People','8 rotativas');
- sup(g,0,17,4,3,'TI',null,'apo','rack');sup(g,4,17,4,3,'Estoque',null,'apo','shelf');sup(g,8,17,4,3,'Depósito','a validar','apo','shelf');
- label(6,22.3,'Acesso',null,null,1.2);plant(g,2,22);plant(g,11,23);
+ sup(g,0,17,4,3,'TI',null,'apo','rack');sup(g,4,17,8,3,'Estoque','suprimentos + eventos','apo','shelf');
+ label(3,22.3,'Acesso',null,null,1.2);plant(g,1.5,21.5);
  meet(g,0,24.5,8,7,16,'dir','Diretoria','16 lugares');
  [8,13,18,23].forEach(x=>meet(g,x,24.5,5,7,8,'reu','Reunião','6–8'));
  [28,31.5,35,38.5].forEach(x=>meet(g,x,24.5,3.5,7,4,'reu','Reunião','4'));
- plant(g,43.5,27);plant(g,43.5,30)}
+ [42.2,44.3].forEach((x,i)=>duo(g,x,24.6,2.05,3.4,null));duo(g,42.2,28.1,3.8,3.3,null);label(44.1,27.6,'5 cabines para 2',null,'du',2.6);
+ [7,9.6].forEach(x=>duo(g,x,20.4,2.5,3.2,null))}
 
 function fit(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(r.height,1);cam.updateProjectionMatrix()}
 let view='3d';
